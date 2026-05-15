@@ -1,0 +1,131 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Submit Idea | FYP Management System</title>
+  <link rel="stylesheet" href="/css/style.css">
+</head>
+<body>
+<div class="page-wrapper">
+  <nav class="navbar">
+    <div class="container">
+      <a href="/dashboard" class="nav-brand"><div class="logo-dot">F</div> FYP System</a>
+      <div class="nav-links">
+        <a href="/dashboard"  class="nav-link">Dashboard</a>
+        <a href="/idea/submit" class="nav-link active">Ideas</a>
+        <a href="/logout"     class="nav-link logout">Logout</a>
+      </div>
+    </div>
+  </nav>
+
+  <div class="section">
+    <div class="container" style="max-width: 680px;">
+      <div class="page-header fade-in">
+        <div class="breadcrumb"><a href="/dashboard">Dashboard</a><span>/</span><span>Submit Idea</span></div>
+        <h1>Submit FYP Idea</h1>
+        <p>Propose your Final Year Project idea for coordinator review</p>
+      </div>
+
+      <div class="card fade-in">
+        <!-- Confirmation message -->
+        <div id="confirmMsg" class="alert alert-success" style="margin-bottom: 20px;" role="alert">
+          ✅ <span id="confirmText">Idea submitted successfully!</span>
+        </div>
+
+        <!-- Description validation error -->
+        <div id="descError" class="alert alert-warning" style="margin-bottom: 20px;" role="alert">
+          ⚠️ <span id="descErrorText">Description is required. Please enter a project description.</span>
+        </div>
+
+        <!-- General error -->
+        <div id="ideaGenError" class="alert alert-error" style="margin-bottom: 20px;" role="alert">
+          ⛔ <span id="ideaGenErrorText">An error occurred.</span>
+        </div>
+
+        <form id="ideaForm" novalidate>
+          <div class="form-group">
+            <label for="ideaTitle">Project Title</label>
+            <input type="text" id="ideaTitle" class="form-control" placeholder="e.g. FYP Management System">
+          </div>
+
+          <div class="form-group">
+            <label for="ideaDesc">Project Description</label>
+            <textarea id="ideaDesc" class="form-control" rows="5"
+              placeholder="Describe the project scope, objectives, and expected outcomes…"
+              style="resize: vertical;"></textarea>
+          </div>
+
+          <div style="margin-top: 24px; display: flex; gap: 12px;">
+            <button type="submit" id="ideaSubmit" class="btn btn-primary" style="flex: 1;">
+              <span class="spinner" id="ideaSpinner"></span>
+              <span id="ideaSubmitText">Submit Idea</span>
+            </button>
+            <a href="/dashboard" class="btn btn-outline">Cancel</a>
+          </div>
+        </form>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+  (async () => {
+    const r = await fetch('/api/auth/check');
+    const d = await r.json();
+    if (!d.authenticated) window.location.href = '/login';
+  })();
+
+  const form = document.getElementById('ideaForm');
+
+  function hideAll() {
+    ['confirmMsg','descError','ideaGenError'].forEach(id =>
+      document.getElementById(id).classList.remove('show')
+    );
+  }
+
+  form.addEventListener('submit', async (e) => {
+    e.preventDefault();
+    hideAll();
+
+    const ideaTitle = document.getElementById('ideaTitle').value.trim();
+    const ideaDesc  = document.getElementById('ideaDesc').value.trim();
+
+    const spinner = document.getElementById('ideaSpinner');
+    const btnText = document.getElementById('ideaSubmitText');
+    const btn     = document.getElementById('ideaSubmit');
+    spinner.classList.add('show');
+    btnText.textContent = 'Submitting…';
+    btn.disabled = true;
+
+    try {
+      const res  = await fetch('/api/idea/submit', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ ideaTitle, ideaDesc })
+      });
+      const data = await res.json();
+
+      if (data.success) {
+        document.getElementById('confirmText').textContent = data.message;
+        document.getElementById('confirmMsg').classList.add('show');
+        form.reset();
+      } else if (data.type === 'descError') {
+        document.getElementById('descErrorText').textContent = data.message;
+        document.getElementById('descError').classList.add('show');
+      } else {
+        document.getElementById('ideaGenErrorText').textContent = data.message;
+        document.getElementById('ideaGenError').classList.add('show');
+      }
+    } catch (err) {
+      document.getElementById('ideaGenErrorText').textContent = 'Server error.';
+      document.getElementById('ideaGenError').classList.add('show');
+    } finally {
+      spinner.classList.remove('show');
+      btnText.textContent = 'Submit Idea';
+      btn.disabled = false;
+    }
+  });
+</script>
+</body>
+</html>

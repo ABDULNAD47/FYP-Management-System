@@ -1,0 +1,112 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Login | FYP Management System</title>
+  <meta name="description" content="Sign in to the FYP Management System">
+  <link rel="stylesheet" href="/css/style.css">
+</head>
+<body>
+<div class="auth-page">
+  <div class="auth-card fade-in">
+    <div class="auth-header">
+      <div class="auth-logo">🎓</div>
+      <h1>FYP System</h1>
+      <p>Sign in to your account to continue</p>
+    </div>
+
+    <!-- Validation error (empty fields) -->
+    <div id="validationError" class="alert alert-warning" role="alert">
+      ⚠️ <span id="validationErrorText">All fields are required. Please fill in all required fields.</span>
+    </div>
+
+    <!-- Auth error (wrong credentials) -->
+    <div id="errorMsg" class="alert alert-error" role="alert">
+      🔒 <span id="errorMsgText">Invalid credentials. Please try again.</span>
+    </div>
+
+    <form id="loginForm" novalidate>
+      <div class="form-group">
+        <label for="username">Username</label>
+        <input type="text" id="username" class="form-control" placeholder="Enter your username" autocomplete="username">
+      </div>
+      <div class="form-group">
+        <label for="password">Password</label>
+        <input type="password" id="password" class="form-control" placeholder="Enter your password" autocomplete="current-password">
+      </div>
+      <div style="margin-top: 24px;">
+        <button type="submit" id="loginBtn" class="btn btn-primary btn-full">
+          <span class="spinner" id="loginSpinner"></span>
+          <span id="loginBtnText">Sign In</span>
+        </button>
+      </div>
+    </form>
+  </div>
+</div>
+
+<script>
+  const form     = document.getElementById('loginForm');
+  const spinner  = document.getElementById('loginSpinner');
+  const btnText  = document.getElementById('loginBtnText');
+  const loginBtn = document.getElementById('loginBtn');
+
+  function showError(id, msg) {
+    document.querySelectorAll('.alert').forEach(el => { el.classList.remove('show'); });
+    const el = document.getElementById(id);
+    if (msg) {
+      const txtEl = el.querySelector('span:last-child');
+      if (txtEl) txtEl.textContent = msg;
+    }
+    el.classList.add('show');
+  }
+  function hideErrors() {
+    document.querySelectorAll('.alert').forEach(el => el.classList.remove('show'));
+  }
+
+  form.addEventListener('submit', async (e) => {
+    e.preventDefault();
+    hideErrors();
+
+    const username = document.getElementById('username').value;
+    const password = document.getElementById('password').value;
+
+    // Client-side validation (empty fields)
+    if (!username.trim() || !password.trim()) {
+      showError('validationError', 'All fields are required. Please fill in all required fields.');
+      return;
+    }
+
+    // Show loading state
+    spinner.classList.add('show');
+    btnText.textContent = 'Signing in…';
+    loginBtn.disabled = true;
+
+    try {
+      const res  = await fetch('/api/login', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ username, password })
+      });
+      const data = await res.json();
+
+      if (data.success) {
+        // Use replace() to ensure clean navigation that Selenium can track
+        window.location.replace('/dashboard');
+        return; // don't re-enable button during redirect
+      } else if (data.type === 'validation') {
+        showError('validationError', data.message);
+      } else {
+        showError('errorMsg', data.message);
+      }
+    } catch (err) {
+      showError('errorMsg', 'Server error. Please try again.');
+    } finally {
+      spinner.classList.remove('show');
+      btnText.textContent = 'Sign In';
+      loginBtn.disabled = false;
+    }
+  });
+</script>
+</body>
+</html>

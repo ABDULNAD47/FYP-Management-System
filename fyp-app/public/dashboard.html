@@ -1,0 +1,99 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Dashboard | FYP Management System</title>
+  <link rel="stylesheet" href="/css/style.css">
+</head>
+<body>
+<div class="page-wrapper">
+  <nav class="navbar">
+    <div class="container">
+      <a href="/dashboard" class="nav-brand"><div class="logo-dot">F</div> FYP System</a>
+      <div class="nav-links">
+        <a href="/dashboard"                class="nav-link active">Dashboard</a>
+        <a href="/group/create"             class="nav-link">Groups</a>
+        <a href="/idea/submit"              class="nav-link">Ideas</a>
+        <a href="/supervisors"              class="nav-link">Supervisors</a>
+        <a href="/coordinator/review"       class="nav-link">Review</a>
+        <a href="/schedule"                 class="nav-link">Schedule</a>
+        <a href="/evaluation/rubric"        class="nav-link">Evaluation</a>
+        <a href="/logout"                   class="nav-link logout">Logout</a>
+      </div>
+    </div>
+  </nav>
+
+  <div class="section">
+    <div class="container">
+      <div class="page-header fade-in">
+        <h1>Welcome back, <span id="userDisplay">—</span> 👋</h1>
+        <p>Here's an overview of your FYP Management System</p>
+      </div>
+
+      <div class="grid-3 fade-in" style="margin-bottom: 28px;">
+        <div class="stat-card">
+          <div class="icon" style="background: rgba(108,99,255,0.15); color: var(--accent);">👥</div>
+          <div class="value" id="groupCount">—</div>
+          <div class="label">Total Groups</div>
+        </div>
+        <div class="stat-card">
+          <div class="icon" style="background: rgba(34,197,94,0.15); color: var(--success);">💡</div>
+          <div class="value" id="ideaCount">—</div>
+          <div class="label">Ideas Submitted</div>
+        </div>
+        <div class="stat-card">
+          <div class="icon" style="background: rgba(245,158,11,0.15); color: var(--warning);">⚠️</div>
+          <div class="value" id="anomalyCount">—</div>
+          <div class="label">Score Anomalies</div>
+        </div>
+      </div>
+
+      <div class="grid-2 fade-in">
+        <div class="card">
+          <h3 style="margin-bottom: 16px;">Quick Actions</h3>
+          <div style="display: flex; flex-direction: column; gap: 10px;">
+            <a href="/group/create"       class="btn btn-outline">➕ Create Group</a>
+            <a href="/idea/submit"        class="btn btn-outline">💡 Submit Idea</a>
+            <a href="/supervisors"        class="btn btn-outline">👤 Find Supervisor</a>
+            <a href="/coordinator/review" class="btn btn-outline">✅ Review Ideas</a>
+            <a href="/schedule"           class="btn btn-outline">📅 Schedule Defense</a>
+            <a href="/evaluation/rubric"  class="btn btn-outline">📊 Evaluation Rubric</a>
+            <a href="/coordinator/alerts" class="btn btn-outline">🔔 View Alerts</a>
+          </div>
+        </div>
+        <div class="card">
+          <h3 style="margin-bottom: 16px;">System Info</h3>
+          <p style="color: var(--muted); font-size: 0.9rem; line-height: 2;">
+            <strong style="color: var(--text);">Role:</strong> <span id="roleDisplay">—</span><br>
+            <strong style="color: var(--text);">Server:</strong> Node.js + Express<br>
+            <strong style="color: var(--text);">Database:</strong> JSON File Store<br>
+            <strong style="color: var(--text);">Tests:</strong> Selenium + pytest<br>
+          </p>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+  (async () => {
+    const r = await fetch('/api/auth/check');
+    const d = await r.json();
+    if (!d.authenticated) { window.location.href = '/login'; return; }
+    document.getElementById('userDisplay').textContent = d.user.username;
+    document.getElementById('roleDisplay').textContent = d.user.role;
+
+    // Load stats
+    const [g, i, a] = await Promise.all([
+      fetch('/api/group/create').catch(() => null),
+      fetch('/api/ideas/pending').then(r => r.json()).catch(() => []),
+      fetch('/api/coordinator/anomalies').then(r => r.json()).catch(() => [])
+    ]);
+    document.getElementById('ideaCount').textContent   = i.length;
+    document.getElementById('anomalyCount').textContent = a.length;
+    document.getElementById('groupCount').textContent   = '—';
+  })();
+</script>
+</body>
+</html>

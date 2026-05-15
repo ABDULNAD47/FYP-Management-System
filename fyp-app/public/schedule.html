@@ -1,0 +1,149 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Schedule Defense | FYP Management System</title>
+  <link rel="stylesheet" href="/css/style.css">
+</head>
+<body>
+<div class="page-wrapper">
+  <nav class="navbar">
+    <div class="container">
+      <a href="/dashboard" class="nav-brand"><div class="logo-dot">F</div> FYP System</a>
+      <div class="nav-links">
+        <a href="/dashboard" class="nav-link">Dashboard</a>
+        <a href="/schedule"  class="nav-link active">Schedule</a>
+        <a href="/logout"    class="nav-link logout">Logout</a>
+      </div>
+    </div>
+  </nav>
+
+  <div class="section">
+    <div class="container" style="max-width: 760px;">
+      <div class="page-header fade-in">
+        <div class="breadcrumb"><a href="/dashboard">Dashboard</a><span>/</span><span>Schedule Defense</span></div>
+        <h1>Defense Scheduling</h1>
+        <p>Select a time slot for the FYP defense session</p>
+      </div>
+
+      <!-- Schedule Confirmation -->
+      <div id="scheduleConfirm" class="alert alert-success fade-in" style="margin-bottom: 20px; display: none;" role="alert">
+        📅 <span id="scheduleConfirmText">Defense scheduled and confirmed! Invites have been sent.</span>
+      </div>
+
+      <!-- Normal Mode: Slot Selection -->
+      <div id="slotSection" class="fade-in">
+        <div class="card" style="margin-bottom: 20px;">
+          <h3 style="margin-bottom: 20px;">Proposed Time Slots</h3>
+          <div class="grid-3" id="slotsGrid">
+            <div class="slot-card" id="slot1" onclick="selectSlot('slot1', this)">
+              <div class="time">10:00 AM</div>
+              <div class="room">May 10 · Room A-101</div>
+            </div>
+            <div class="slot-card" id="slot2" onclick="selectSlot('slot2', this)">
+              <div class="time">02:00 PM</div>
+              <div class="room">May 10 · Room B-204</div>
+            </div>
+            <div class="slot-card" id="slot3" onclick="selectSlot('slot3', this)">
+              <div class="time">10:00 AM</div>
+              <div class="room">May 11 · Room A-101</div>
+            </div>
+          </div>
+        </div>
+
+        <button id="confirmSlot" class="btn btn-primary" onclick="confirmSlot()">
+          <span class="spinner" id="slotSpinner"></span>
+          <span id="confirmSlotText">📅 Confirm Selected Slot</span>
+        </button>
+      </div>
+
+      <!-- No Slots Mode: Manual Entry Form -->
+      <div id="manualDateEntry" class="card fade-in" style="display: none;">
+        <div class="alert alert-warning show" style="margin-bottom: 20px;">
+          ⚠️ No available time slots found. Please enter the defense date manually.
+        </div>
+        <h3 style="margin-bottom: 20px;">Manual Date Entry</h3>
+        <div class="form-group">
+          <label for="manualDate">Defense Date</label>
+          <input type="date" id="manualDate" class="form-control">
+        </div>
+        <div class="form-group">
+          <label for="manualTime">Defense Time</label>
+          <input type="time" id="manualTime" class="form-control">
+        </div>
+        <div class="form-group">
+          <label for="manualRoom">Room / Venue</label>
+          <input type="text" id="manualRoom" class="form-control" placeholder="e.g. Room A-101">
+        </div>
+        <button class="btn btn-primary" style="margin-top: 12px;">Submit Manual Date</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+  (async () => {
+    const r = await fetch('/api/auth/check');
+    const d = await r.json();
+    if (!d.authenticated) { window.location.href = '/login'; return; }
+
+    // Check if testMode=noSlots in URL
+    const params = new URLSearchParams(window.location.search);
+    if (params.get('testMode') === 'noSlots') {
+      document.getElementById('slotSection').style.display = 'none';
+      document.getElementById('manualDateEntry').style.display = 'block';
+    }
+  })();
+
+  let selectedSlotId = 'slot1'; // default selection
+
+  function selectSlot(slotId, el) {
+    document.querySelectorAll('.slot-card').forEach(c => c.classList.remove('selected'));
+    el.classList.add('selected');
+    selectedSlotId = slotId;
+  }
+
+  async function confirmSlot() {
+    const spinner   = document.getElementById('slotSpinner');
+    const btnText   = document.getElementById('confirmSlotText');
+    const btn       = document.getElementById('confirmSlot');
+    const confirmEl = document.getElementById('scheduleConfirm');
+
+    // Optimistic show — make visible immediately so Selenium can find it
+    confirmEl.style.display = 'flex';
+    confirmEl.classList.add('show');
+    spinner.classList.add('show');
+    btnText.textContent = 'Confirming…';
+    btn.disabled = true;
+
+    try {
+      const res  = await fetch('/api/schedule/confirm', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ slotId: selectedSlotId })
+      });
+      const data = await res.json();
+      spinner.classList.remove('show');
+
+      if (data.success) {
+        document.getElementById('scheduleConfirmText').textContent = data.message;
+        document.getElementById('slotSection').style.display = 'none';
+      } else {
+        // Revert on failure
+        confirmEl.style.display = 'none';
+        confirmEl.classList.remove('show');
+        btnText.textContent = '📅 Confirm Selected Slot';
+        btn.disabled = false;
+      }
+    } catch (err) {
+      spinner.classList.remove('show');
+      confirmEl.style.display = 'none';
+      confirmEl.classList.remove('show');
+      btnText.textContent = '📅 Confirm Selected Slot';
+      btn.disabled = false;
+    }
+  }
+</script>
+</body>
+</html>

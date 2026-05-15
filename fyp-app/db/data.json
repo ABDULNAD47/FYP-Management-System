@@ -1,0 +1,110 @@
+{
+  "users": [
+    {
+      "id": 1,
+      "username": "admin",
+      "password": "admin123",
+      "role": "admin"
+    },
+    {
+      "id": 2,
+      "username": "coordinator",
+      "password": "coord123",
+      "role": "coordinator"
+    },
+    {
+      "id": 3,
+      "username": "supervisor",
+      "password": "sup123",
+      "role": "supervisor"
+    },
+    {
+      "id": 4,
+      "username": "examiner",
+      "password": "exam123",
+      "role": "examiner"
+    }
+  ],
+  "students": [
+    {
+      "id": "s001",
+      "name": "Ali Raza"
+    },
+    {
+      "id": "s002",
+      "name": "Sara Khan"
+    },
+    {
+      "id": "s003",
+      "name": "Usman Tariq"
+    }
+  ],
+  "groups": [
+    {
+      "id": "g1778872288486",
+      "name": "Team Alpha",
+      "members": [
+        "s001"
+      ],
+      "createdBy": "admin"
+    }
+  ],
+  "ideas": [
+    {
+      "id": "idea_seed",
+      "title": "Smart Campus FYP",
+      "description": "Automation of campus management using IoT and AI",
+      "status": "pending",
+      "submittedBy": "admin"
+    },
+    {
+      "id": "idea1778872293351",
+      "title": "FYP Management System",
+      "description": "Business Process Automation for the complete FYP lifecycle",
+      "status": "pending",
+      "submittedBy": "admin"
+    }
+  ],
+  "consentRequests": [
+    {
+      "id": "cr001",
+      "supervisorUsername": "supervisor",
+      "studentId": "s002",
+      "groupName": "Team Gamma",
+      "status": "pending"
+    }
+  ],
+  "scheduleSlots": [
+    {
+      "id": "slot1",
+      "datetime": "2025-05-10 10:00 AM",
+      "room": "A-101",
+      "available": true
+    },
+    {
+      "id": "slot2",
+      "datetime": "2025-05-10 02:00 PM",
+      "room": "B-204",
+      "available": true
+    },
+    {
+      "id": "slot3",
+      "datetime": "2025-05-11 10:00 AM",
+      "room": "A-101",
+      "available": true
+    }
+  ],
+  "evaluations": [],
+  "anomalies": [
+    {
+      "id": "anom001",
+      "projectTitle": "IoT Smart Campus System",
+      "examiner1": "Dr. Kamran",
+      "examiner2": "Dr. Saima",
+      "score1": 80,
+      "score2": 55,
+      "discrepancy": 25,
+      "flagged": true
+    }
+  ]
+}

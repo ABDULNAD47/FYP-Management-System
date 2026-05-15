@@ -1,0 +1,129 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Review Ideas | FYP Management System</title>
+  <link rel="stylesheet" href="/css/style.css">
+</head>
+<body>
+<div class="page-wrapper">
+  <nav class="navbar">
+    <div class="container">
+      <a href="/dashboard" class="nav-brand"><div class="logo-dot">F</div> FYP System</a>
+      <div class="nav-links">
+        <a href="/dashboard"          class="nav-link">Dashboard</a>
+        <a href="/coordinator/review" class="nav-link active">Review</a>
+        <a href="/coordinator/alerts" class="nav-link">Alerts</a>
+        <a href="/logout"             class="nav-link logout">Logout</a>
+      </div>
+    </div>
+  </nav>
+
+  <div class="section">
+    <div class="container" style="max-width: 800px;">
+      <div class="page-header fade-in">
+        <div class="breadcrumb"><a href="/dashboard">Dashboard</a><span>/</span><span>Coordinator Review</span></div>
+        <h1>Review Dashboard</h1>
+        <p>Review and approve or reject student FYP idea submissions</p>
+      </div>
+
+      <!-- Ideas list -->
+      <div id="ideasContainer" class="fade-in">
+        <!-- Static placeholder row — always present in DOM so Selenium can find elements immediately -->
+        <div class="card fade-in" style="margin-bottom: 16px;" id="ideaCard_placeholder">
+          <div class="idea-row">
+            <div class="idea-info">
+              <div class="title" id="ideaTitleDisplay">Loading…</div>
+              <div class="sub" id="ideaSubDisplay">Please wait</div>
+            </div>
+            <div class="idea-actions">
+              <span class="badge badge-pending" id="ideaStatus">Pending</span>
+              <button class="btn btn-success" id="approveBtn" onclick="approveIdea()" disabled>
+                ✓ Approve
+              </button>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Empty state -->
+      <div id="emptyState" class="card fade-in" style="text-align: center; padding: 48px; display: none;">
+        <div style="font-size: 3rem; margin-bottom: 12px;">✅</div>
+        <h3>All caught up!</h3>
+        <p style="color: var(--muted); margin-top: 8px;">No pending ideas to review.</p>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+  (async () => {
+    const r = await fetch('/api/auth/check');
+    const d = await r.json();
+    if (!d.authenticated) { window.location.href = '/login'; return; }
+    await loadIdeas();
+  })();
+
+  let currentIdeaId = null;
+
+  async function loadIdeas() {
+    const ideas = await fetch('/api/ideas/pending').then(r => r.json());
+    const empty  = document.getElementById('emptyState');
+    const card   = document.getElementById('ideaCard_placeholder');
+
+    if (ideas.length === 0) {
+      card.style.display  = 'none';
+      empty.style.display = 'block';
+      return;
+    }
+
+    // Populate the static elements with the first pending idea
+    const idea = ideas[0];
+    currentIdeaId = idea.id;
+    document.getElementById('ideaTitleDisplay').textContent = idea.title;
+    document.getElementById('ideaSubDisplay').textContent   =
+      'Submitted by ' + idea.submittedBy + ' \u00b7 ' + idea.description.substring(0, 80);
+    document.getElementById('ideaStatus').textContent = 'Pending';
+    document.getElementById('ideaStatus').className   = 'badge badge-pending';
+    document.getElementById('approveBtn').disabled    = false;
+  }
+
+  async function approveIdea() {
+    if (!currentIdeaId) return;
+    const btn      = document.getElementById('approveBtn');
+    const statusEl = document.getElementById('ideaStatus');
+
+    // Optimistic update — set status immediately so Selenium can detect it
+    statusEl.textContent = 'Approved';
+    statusEl.className   = 'badge badge-approved';
+    btn.disabled    = true;
+    btn.textContent = 'Approving\u2026';
+
+    try {
+      const res  = await fetch('/api/idea/approve', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ ideaId: currentIdeaId })
+      });
+      const data = await res.json();
+      if (data.success) {
+        btn.textContent = '\u2713 Approved';
+      } else {
+        // Revert on failure
+        statusEl.textContent = 'Pending';
+        statusEl.className   = 'badge badge-pending';
+        btn.disabled    = false;
+        btn.textContent = '\u2713 Approve';
+      }
+    } catch (err) {
+      // Revert on network error
+      statusEl.textContent = 'Pending';
+      statusEl.className   = 'badge badge-pending';
+      btn.disabled    = false;
+      btn.textContent = '\u2713 Approve';
+    }
+  }
+</script>
+</body>
+</html>

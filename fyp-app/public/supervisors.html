@@ -1,0 +1,135 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Supervisors | FYP Management System</title>
+  <link rel="stylesheet" href="/css/style.css">
+</head>
+<body>
+<div class="page-wrapper">
+  <nav class="navbar">
+    <div class="container">
+      <a href="/dashboard" class="nav-brand"><div class="logo-dot">F</div> FYP System</a>
+      <div class="nav-links">
+        <a href="/dashboard"  class="nav-link">Dashboard</a>
+        <a href="/supervisors" class="nav-link active">Supervisors</a>
+        <a href="/logout"     class="nav-link logout">Logout</a>
+      </div>
+    </div>
+  </nav>
+
+  <div class="section">
+    <div class="container" style="max-width: 720px;">
+      <div class="page-header fade-in">
+        <div class="breadcrumb"><a href="/dashboard">Dashboard</a><span>/</span><span>Supervisors</span></div>
+        <h1>Supervisor Selection</h1>
+        <p>Select a supervisor and send a consent request</p>
+      </div>
+
+      <div class="card fade-in">
+        <!-- Status badge -->
+        <div style="display: flex; align-items: center; justify-content: space-between; margin-bottom: 20px;">
+          <h3>Available Supervisors</h3>
+          <span id="statusBadge" class="badge badge-info" style="display: none;">—</span>
+        </div>
+
+        <!-- Supervisor dropdown list -->
+        <div id="supervisorList" class="supervisor-list-wrapper" onclick="toggleList()">
+          <div class="supervisor-list-header">
+            <span id="selectedSupervisorLabel">Click to browse supervisors…</span>
+            <span class="chevron">▼</span>
+          </div>
+          <ul class="supervisor-items" id="supervisorItems" style="list-style: none;">
+            <li data-id="sup01" class="supervisor-item" onclick="selectSupervisor(event, 'sup01', 'Dr. Ahmed Khan')">
+              <div class="sup-info">
+                <div class="name">Dr. Ahmed Khan</div>
+                <div class="spec">Machine Learning · 3 slots available</div>
+              </div>
+              <span class="badge badge-info">Available</span>
+            </li>
+            <li data-id="sup02" class="supervisor-item" onclick="selectSupervisor(event, 'sup02', 'Dr. Fatima Malik')">
+              <div class="sup-info">
+                <div class="name">Dr. Fatima Malik</div>
+                <div class="spec">Web Engineering · 2 slots available</div>
+              </div>
+              <span class="badge badge-info">Available</span>
+            </li>
+            <li data-id="sup03" class="supervisor-item" onclick="selectSupervisor(event, 'sup03', 'Dr. Bilal Akhtar')">
+              <div class="sup-info">
+                <div class="name">Dr. Bilal Akhtar</div>
+                <div class="spec">Cybersecurity · 4 slots available</div>
+              </div>
+              <span class="badge badge-info">Available</span>
+            </li>
+          </ul>
+        </div>
+
+        <!-- Send Request -->
+        <div style="margin-top: 24px; display: flex; gap: 12px; align-items: center;">
+          <button id="sendRequest" class="btn btn-primary" onclick="sendRequest()" disabled>
+            <span class="spinner" id="reqSpinner"></span>
+            <span id="sendRequestText">📨 Send Consent Request</span>
+          </button>
+          <span id="selectedInfo" style="color: var(--muted); font-size: 0.875rem;"></span>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+  (async () => {
+    const r = await fetch('/api/auth/check');
+    const d = await r.json();
+    if (!d.authenticated) window.location.href = '/login';
+  })();
+
+  let selectedId = null;
+
+  function toggleList() {
+    document.getElementById('supervisorList').classList.toggle('open');
+  }
+
+  function selectSupervisor(event, id, name) {
+    event.stopPropagation();   // prevent toggleList from firing
+    selectedId = id;
+    document.querySelectorAll('.supervisor-item').forEach(el => el.classList.remove('selected'));
+    event.currentTarget.classList.add('selected');
+    document.getElementById('selectedSupervisorLabel').textContent = name + ' selected';
+    document.getElementById('selectedInfo').textContent = name + ' selected';
+    document.getElementById('sendRequest').disabled = false;
+  }
+
+  async function sendRequest() {
+    if (!selectedId) return;
+
+    const spinner = document.getElementById('reqSpinner');
+    const btnText = document.getElementById('sendRequestText');
+    const btn     = document.getElementById('sendRequest');
+    spinner.classList.add('show');
+    btnText.textContent = 'Sending…';
+    btn.disabled = true;
+
+    const res  = await fetch('/api/supervisor/send-request', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ supervisorId: selectedId })
+    });
+    const data = await res.json();
+
+    spinner.classList.remove('show');
+    btnText.textContent = '📨 Send Consent Request';
+
+    if (data.success) {
+      const badge = document.getElementById('statusBadge');
+      badge.textContent = 'Pending';
+      badge.className   = 'badge badge-pending';
+      badge.style.display = 'inline-flex';
+    } else {
+      btn.disabled = false;
+    }
+  }
+</script>
+</body>
+</html>

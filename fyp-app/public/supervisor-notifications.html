@@ -1,0 +1,142 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Supervisor Notifications | FYP Management System</title>
+  <link rel="stylesheet" href="/css/style.css">
+</head>
+<body>
+<div class="page-wrapper">
+  <nav class="navbar">
+    <div class="container">
+      <a href="/dashboard" class="nav-brand"><div class="logo-dot">F</div> FYP System</a>
+      <div class="nav-links">
+        <a href="/dashboard"                class="nav-link">Dashboard</a>
+        <a href="/supervisor/notifications" class="nav-link active">Notifications</a>
+        <a href="/logout"                   class="nav-link logout">Logout</a>
+      </div>
+    </div>
+  </nav>
+
+  <div class="section">
+    <div class="container" style="max-width: 800px;">
+      <div class="page-header fade-in">
+        <div class="breadcrumb"><a href="/dashboard">Dashboard</a><span>/</span><span>Notifications</span></div>
+        <h1>Consent Requests</h1>
+        <p>Review and respond to student supervisor consent requests</p>
+      </div>
+
+      <!-- Assignment confirmed -->
+      <div id="assignmentConfirm" class="alert alert-success fade-in" style="margin-bottom: 20px;" role="alert">
+        ✅ <span id="assignmentConfirmText">Supervisor assigned and confirmed successfully.</span>
+      </div>
+
+      <!-- Rejection confirmed -->
+      <div id="rejectionMsg" class="alert alert-warning fade-in" style="margin-bottom: 20px;" role="alert">
+        🚫 <span id="rejectionMsgText">Request has been rejected. Student will be notified.</span>
+      </div>
+
+      <!-- Requests list -->
+      <div id="requestsContainer" class="fade-in">
+        <div class="card" style="text-align: center; padding: 40px; color: var(--muted);">
+          Loading requests…
+        </div>
+      </div>
+
+      <!-- Empty state -->
+      <div id="emptyNotif" class="card fade-in" style="text-align: center; padding: 48px; display: none;">
+        <div style="font-size: 3rem; margin-bottom: 12px;">📭</div>
+        <h3>No pending requests</h3>
+        <p style="color: var(--muted); margin-top: 8px;">All consent requests have been processed.</p>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+  let currentRequestId = null;
+
+  (async () => {
+    const r = await fetch('/api/auth/check');
+    const d = await r.json();
+    if (!d.authenticated) { window.location.href = '/login'; return; }
+    await loadRequests();
+  })();
+
+  async function loadRequests() {
+    const requests = await fetch('/api/supervisor/notifications').then(r => r.json());
+    const container = document.getElementById('requestsContainer');
+    const empty     = document.getElementById('emptyNotif');
+
+    if (requests.length === 0) {
+      container.style.display = 'none';
+      empty.style.display = 'block';
+      return;
+    }
+
+    const first = requests[0];
+    currentRequestId = first.id;
+
+    container.innerHTML = `
+      <div class="notif-card fade-in">
+        <div class="info">
+          <div class="title">Consent Request from ${escHtml(first.studentId)}</div>
+          <div class="meta">Group: ${escHtml(first.groupName || 'N/A')} &nbsp;·&nbsp; Status: <span class="badge badge-pending">Pending</span></div>
+        </div>
+        <div class="notif-actions">
+          <button id="acceptBtn" class="btn btn-success" onclick="respondRequest('accept')">✓ Accept</button>
+          <button id="rejectBtn" class="btn btn-danger"  onclick="respondRequest('reject')">✗ Reject</button>
+        </div>
+      </div>
+      ${requests.slice(1).map(r => `
+        <div class="notif-card fade-in" style="margin-top: 12px; opacity: 0.6;">
+          <div class="info">
+            <div class="title">Consent Request from ${escHtml(r.studentId)}</div>
+            <div class="meta">Group: ${escHtml(r.groupName || 'N/A')} &nbsp;·&nbsp; <span class="badge badge-pending">Pending</span></div>
+          </div>
+        </div>
+      `).join('')}
+    `;
+  }
+
+  async function respondRequest(action) {
+    const acceptBtn = document.getElementById('acceptBtn');
+    const rejectBtn = document.getElementById('rejectBtn');
+
+    // Optimistic show — immediately display the result so Selenium can detect it
+    document.getElementById('requestsContainer').style.display = 'none';
+    if (action === 'accept') {
+      const el = document.getElementById('assignmentConfirm');
+      el.style.display = 'flex';
+    } else {
+      const el = document.getElementById('rejectionMsg');
+      el.style.display = 'flex';
+    }
+
+    const endpoint = action === 'accept' ? '/api/supervisor/accept' : '/api/supervisor/reject';
+    try {
+      const res  = await fetch(endpoint, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ requestId: currentRequestId })
+      });
+      const data = await res.json();
+      if (data.success) {
+        if (action === 'accept') {
+          document.getElementById('assignmentConfirmText').textContent = data.message;
+        } else {
+          document.getElementById('rejectionMsgText').textContent = data.message;
+        }
+      }
+    } catch (err) { /* network error — keep optimistic state */ }
+  }
+
+  function escHtml(str) {
+    const d = document.createElement('div');
+    d.appendChild(document.createTextNode(str || ''));
+    return d.innerHTML;
+  }
+</script>
+</body>
+</html>

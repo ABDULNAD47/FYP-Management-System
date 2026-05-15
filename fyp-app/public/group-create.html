@@ -1,0 +1,129 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Create Group | FYP Management System</title>
+  <link rel="stylesheet" href="/css/style.css">
+</head>
+<body>
+<div class="page-wrapper">
+  <nav class="navbar">
+    <div class="container">
+      <a href="/dashboard" class="nav-brand"><div class="logo-dot">F</div> FYP System</a>
+      <div class="nav-links">
+        <a href="/dashboard"    class="nav-link">Dashboard</a>
+        <a href="/group/create" class="nav-link active">Groups</a>
+        <a href="/logout"       class="nav-link logout">Logout</a>
+      </div>
+    </div>
+  </nav>
+
+  <div class="section">
+    <div class="container" style="max-width: 640px;">
+      <div class="page-header fade-in">
+        <div class="breadcrumb"><a href="/dashboard">Dashboard</a><span>/</span><span>Create Group</span></div>
+        <h1>Create FYP Group</h1>
+        <p>Form a new student group for the Final Year Project</p>
+      </div>
+
+      <div class="card fade-in">
+        <!-- Success Message -->
+        <div id="successMsg" class="alert alert-success" style="margin-bottom: 20px;" role="alert">
+          ✅ <span id="successText">Group created successfully!</span>
+        </div>
+
+        <!-- Duplicate Error -->
+        <div id="duplicateError" class="alert alert-error" style="margin-bottom: 20px;" role="alert">
+          ⛔ <span id="duplicateText">Student is already assigned to another group.</span>
+        </div>
+
+        <!-- General Error -->
+        <div id="groupError" class="alert alert-error" style="margin-bottom: 20px;" role="alert">
+          ⛔ <span id="groupErrorText">An error occurred.</span>
+        </div>
+
+        <form id="groupForm" novalidate>
+          <div class="form-group">
+            <label for="groupName">Group Name</label>
+            <input type="text" id="groupName" class="form-control" placeholder="e.g. Team Alpha">
+          </div>
+
+          <div class="form-group">
+            <label for="member1">Member 1 — Student ID</label>
+            <input type="text" id="member1" class="form-control" placeholder="e.g. s001">
+          </div>
+
+          <div style="margin-top: 24px; display: flex; gap: 12px;">
+            <button type="submit" id="submitGroup" class="btn btn-primary" style="flex: 1;">
+              <span class="spinner" id="groupSpinner"></span>
+              <span id="submitGroupText">Create Group</span>
+            </button>
+            <a href="/dashboard" class="btn btn-outline">Cancel</a>
+          </div>
+        </form>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+  (async () => {
+    const r = await fetch('/api/auth/check');
+    const d = await r.json();
+    if (!d.authenticated) window.location.href = '/login';
+  })();
+
+  const form = document.getElementById('groupForm');
+
+  function hideAll() {
+    ['successMsg','duplicateError','groupError'].forEach(id =>
+      document.getElementById(id).classList.remove('show')
+    );
+  }
+
+  form.addEventListener('submit', async (e) => {
+    e.preventDefault();
+    hideAll();
+
+    const groupName = document.getElementById('groupName').value.trim();
+    const member1   = document.getElementById('member1').value.trim();
+
+    const spinner = document.getElementById('groupSpinner');
+    const btnText = document.getElementById('submitGroupText');
+    const btn     = document.getElementById('submitGroup');
+    spinner.classList.add('show');
+    btnText.textContent = 'Creating…';
+    btn.disabled = true;
+
+    try {
+      const res  = await fetch('/api/group/create', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ groupName, member1 })
+      });
+      const data = await res.json();
+
+      if (data.success) {
+        document.getElementById('successText').textContent = data.message;
+        document.getElementById('successMsg').classList.add('show');
+        form.reset();
+      } else if (data.type === 'duplicate') {
+        document.getElementById('duplicateText').textContent = data.message;
+        document.getElementById('duplicateError').classList.add('show');
+      } else {
+        document.getElementById('groupErrorText').textContent = data.message;
+        document.getElementById('groupError').classList.add('show');
+      }
+    } catch (err) {
+      document.getElementById('groupErrorText').textContent = 'Server error.';
+      document.getElementById('groupError').classList.add('show');
+    } finally {
+      spinner.classList.remove('show');
+      btnText.textContent = 'Create Group';
+      btn.disabled = false;
+    }
+  });
+</script>
+</body>
+</html>

@@ -1,0 +1,85 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Coordinator Alerts | FYP Management System</title>
+  <link rel="stylesheet" href="/css/style.css">
+</head>
+<body>
+<div class="page-wrapper">
+  <nav class="navbar">
+    <div class="container">
+      <a href="/dashboard" class="nav-brand"><div class="logo-dot">F</div> FYP System</a>
+      <div class="nav-links">
+        <a href="/dashboard"          class="nav-link">Dashboard</a>
+        <a href="/coordinator/review" class="nav-link">Review</a>
+        <a href="/coordinator/alerts" class="nav-link active">Alerts</a>
+        <a href="/logout"             class="nav-link logout">Logout</a>
+      </div>
+    </div>
+  </nav>
+
+  <div class="section">
+    <div class="container" style="max-width: 800px;">
+      <div class="page-header fade-in">
+        <div class="breadcrumb"><a href="/dashboard">Dashboard</a><span>/</span><span>Alerts</span></div>
+        <h1>Score Anomaly Alerts</h1>
+        <p>Flagged score discrepancies requiring coordinator review</p>
+      </div>
+
+      <div id="alertsContainer" class="fade-in"></div>
+
+      <!-- Empty state -->
+      <div id="emptyAlerts" class="card fade-in" style="text-align: center; padding: 48px; display: none;">
+        <div style="font-size: 3rem; margin-bottom: 12px;">✅</div>
+        <h3>No anomalies found</h3>
+        <p style="color: var(--muted); margin-top: 8px;">All evaluation scores are within acceptable range.</p>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+  (async () => {
+    const r = await fetch('/api/auth/check');
+    const d = await r.json();
+    if (!d.authenticated) { window.location.href = '/login'; return; }
+
+    const anomalies = await fetch('/api/coordinator/anomalies').then(r => r.json());
+    const container = document.getElementById('alertsContainer');
+    const empty     = document.getElementById('emptyAlerts');
+
+    if (anomalies.length === 0) {
+      empty.style.display = 'block';
+      return;
+    }
+
+    container.innerHTML = anomalies.map(a => `
+      <div id="anomalyAlert" class="anomaly-card fade-in" style="margin-bottom: 16px;" role="alert">
+        <div class="alert-icon">⚠️</div>
+        <div class="alert-content">
+          <div class="title">Score Discrepancy Flagged — ${escHtml(a.projectTitle)}</div>
+          <div class="desc">
+            Score anomaly detected: ${escHtml(a.examiner1)} scored <strong>${a.score1}</strong>
+            while ${escHtml(a.examiner2)} scored <strong>${a.score2}</strong> —
+            a discrepancy of <strong>${a.discrepancy} points</strong>.
+            Manual review is required.
+          </div>
+          <div style="margin-top: 12px; display: flex; gap: 10px;">
+            <span class="badge badge-pending">⚠️ Flagged Anomaly</span>
+            <span class="badge badge-info">Discrepancy: ${a.discrepancy}pts</span>
+          </div>
+        </div>
+      </div>
+    `).join('');
+  })();
+
+  function escHtml(str) {
+    const d = document.createElement('div');
+    d.appendChild(document.createTextNode(str || ''));
+    return d.innerHTML;
+  }
+</script>
+</body>
+</html>
